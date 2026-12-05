@@ -50,8 +50,8 @@ h2{font-size:13px;color:var(--sub);margin:14px 4px 8px;font-weight:600}
 .hint{color:var(--sub);font-size:12px;margin:8px 4px 0}
 .edit .cell.zi{animation:none}
 .in{display:block;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:0 12px;font-size:16px;margin-bottom:8px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
-.chip{flex:none;border-radius:22px;white-space:nowrap}
+select.in{color-scheme:dark;appearance:auto;margin-bottom:12px}
+select.in option{background:#1e1e22;color:#f2f2f5}
 dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;max-width:420px;width:calc(100% - 32px);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.7)}
 dialog h3{margin:0 0 10px;font-size:16px}
@@ -82,7 +82,7 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
     <div id="favs"></div>
     <h2 data-k="★ アプリをえらぶ" data-h="★ アプリを えらぶ">★ アプリをえらぶ</h2>
     <input id="q" class="in" type="search" placeholder="🔍 キーワードで検索" aria-label="検索">
-    <div id="chips" class="chips"></div>
+    <select id="gsel" class="in" aria-label="ジャンル"></select>
     <div id="all"></div>
   </div>
   <div id="zuga" hidden>
@@ -312,17 +312,16 @@ document.addEventListener('DOMContentLoaded', function () {
       var empty = apps.length ? (hira ? 'がいとうする あぷりが ありません' : '該当するアプリがありません') : (hira ? 'いちらんを よみこみちゅう、または しゅとくできませんでした' : '一覧を読み込み中、または取得できませんでした');
       var all = $('all'); if (all) fill(all, sorted(apps.filter(function (a) { return !a.zuga && matches(a); })), empty);
       var zl = $('zlist'); if (zl) fill(zl, sorted(apps.filter(function (a) { return a.zuga; })), hira ? 'まだ あぷりが ありません' : 'まだアプリがありません');
-      var cb = $('chips');
-      if (cb) {
-        cb.innerHTML = '';
+      var sel = $('gsel');
+      if (sel) {
+        sel.innerHTML = '';
         [{ id: 'all', e: '', k: 'すべて', h: 'ぜんぶ' }].concat(GENRES).forEach(function (g) {
-          var b = document.createElement('button'); b.className = 'chip';
-          var t = (hira ? g.h : g.k);
-          b.textContent = (g.id === genre ? '✓ ' : '') + (g.e ? g.e + ' ' : '') + t;
-          b.setAttribute('aria-pressed', g.id === genre);
-          b.addEventListener('click', function () { genre = g.id; render(); });
-          cb.appendChild(b);
+          var o = document.createElement('option'); o.value = g.id;
+          o.textContent = (g.e ? g.e + ' ' : '') + (hira ? g.h : g.k);
+          sel.appendChild(o);
         });
+        sel.value = genre;
+        sel.setAttribute('aria-label', hira ? 'じゃんる' : 'ジャンル');
       }
       var s = function (id, v) { var el = $(id); if (el) el.setAttribute('aria-pressed', v); };
       s('sNew', sort === 'new'); s('sName', sort === 'name'); s('c3', cols === 3); s('c4', cols === 4);
@@ -344,6 +343,7 @@ document.addEventListener('DOMContentLoaded', function () {
   on($('c3'), 'click', function () { cols = 3; lsSet('lbltCols', 3); render(); });
   on($('c4'), 'click', function () { cols = 4; lsSet('lbltCols', 4); render(); });
   on($('bRefresh'), 'click', function () { Array.prototype.forEach.call(apps, function (a) { a.done = false; }); loadApps(); });
+  on($('gsel'), 'change', function () { genre = this.value; render(); });
   on($('q'), 'input', function () { kw = this.value.trim().toLowerCase(); render(); });
 
   function updPc() { var s = $('pcState'); if (s) s.textContent = pass ? 'オン' : 'オフ'; }
