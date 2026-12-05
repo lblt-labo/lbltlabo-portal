@@ -47,7 +47,10 @@ h2{font-size:13px;color:var(--tx);margin:14px 4px 8px;font-weight:700;line-heigh
 @keyframes wob{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
 @media(prefers-reduced-motion:reduce){.edit .cell{animation:none}.ico{transition:none}#inst{transition:none}}
 .msg{color:var(--sub);text-align:center;padding:24px 8px;font-size:13px}
-.ph{aspect-ratio:1;max-width:84px;width:100%;margin:0 auto;border:2px dashed var(--sub);border-radius:22%;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:22px}
+.ph{aspect-ratio:1;max-width:84px;width:100%;margin:0 auto;border:2px dashed var(--sub);border-radius:22%;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:22px;background:none;padding:0;min-width:0}
+#pickList{max-height:55vh;overflow-y:auto}
+.pk{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin-bottom:8px;text-align:left;padding:4px 10px}
+.pk .ico{width:40px;height:40px;flex:none;font-size:18px}
 #top{display:grid;grid-template-columns:repeat(var(--cols),1fr);column-gap:10px}
 @media(min-width:600px){#top{column-gap:14px}}
 #top h2{align-self:start;line-height:1.3;min-height:2.6em}
@@ -132,6 +135,12 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
   <input id="pcIn" class="in" type="password" inputmode="numeric" maxlength="8" placeholder="4〜8桁の数字" autocomplete="off">
   <div class="row"><button id="pcSet"><span data-k="設定・変更" data-h="せってい・へんこう">設定・変更</span></button><button id="pcOff"><span data-k="解除" data-h="かいじょ">解除</span></button></div>
   <p id="pcMsg" role="status"></p>
+  <div class="row"><button data-close><span data-k="閉じる" data-h="とじる">閉じる</span></button></div>
+</dialog>
+
+<dialog id="dPick">
+  <h3 data-k="お気に入りに追加" data-h="おきにいりに ついか">お気に入りに追加</h3>
+  <div id="pickList"></div>
   <div class="row"><button data-close><span data-k="閉じる" data-h="とじる">閉じる</span></button></div>
 </dialog>
 
@@ -276,6 +285,25 @@ document.addEventListener('DOMContentLoaded', function () {
     w.appendChild(p);
     return w;
   }
+  function openPicker() {
+    try {
+      var box = $('pickList'); if (!box) return;
+      box.innerHTML = '';
+      var list = sorted(apps.filter(function (a) { return favs.indexOf(a.id) < 0; }));
+      if (!list.length) { var m = document.createElement('div'); m.className = 'msg'; m.textContent = hira ? 'ついかできる あぷりが ありません' : '追加できるアプリがありません'; box.appendChild(m); }
+      list.forEach(function (a) {
+        var b = document.createElement('button'); b.className = 'pk';
+        b.appendChild(makeIcon(a));
+        var t = document.createElement('span'); t.textContent = dname(a); b.appendChild(t);
+        b.addEventListener('click', function () {
+          if (favs.indexOf(a.id) < 0) favs.push(a.id);
+          lsSet('lbltFavs', favs); closeD($('dPick')); render();
+        });
+        box.appendChild(b);
+      });
+      openD($('dPick'));
+    } catch (e) {}
+  }
   function makeZuga() {
     var w = document.createElement('div'); w.className = 'cell zi';
     var b = document.createElement('button');
@@ -319,7 +347,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var g = document.createElement('div'); g.className = 'grid fgrid';
         fl.forEach(function (a) { g.appendChild(makeApp(a)); });
         if (!fl.length) {
-          for (var k = 1; k < cols; k++) { var ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = '☆'; ph.setAttribute('aria-hidden', 'true'); g.appendChild(ph); }
+          for (var k = 1; k < cols; k++) { var ph = document.createElement('button'); ph.className = 'ph'; ph.textContent = '☆'; ph.setAttribute('aria-label', hira ? 'おきにいりを ついか' : 'お気に入りを追加'); ph.addEventListener('click', openPicker); g.appendChild(ph); }
         }
         favBox.appendChild(g);
       }
