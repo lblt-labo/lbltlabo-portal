@@ -33,7 +33,7 @@ h2{font-size:13px;color:var(--tx);margin:14px 4px 8px;font-weight:700;line-heigh
 .grid{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:16px 10px}
 @media(min-width:600px){.grid{gap:20px 14px}}
 .cell{position:relative}
-.app{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:var(--tx);min-height:44px}
+.app{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:var(--tx);min-height:44px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .ico{width:100%;max-width:84px;aspect-ratio:1;border-radius:22%;background:var(--card);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;transition:transform .15s}
 .ico img{width:100%;height:100%;object-fit:cover;display:block}
 .app:hover .ico{transform:translateY(-3px) scale(1.05)}
@@ -48,7 +48,9 @@ h2{font-size:13px;color:var(--tx);margin:14px 4px 8px;font-weight:700;line-heigh
 @media(prefers-reduced-motion:reduce){.edit .cell{animation:none}.ico{transition:none}#inst{transition:none}}
 .msg{color:var(--sub);text-align:center;padding:24px 8px;font-size:13px}
 .ph{aspect-ratio:1;max-width:84px;width:100%;margin:0 auto;border:2px dashed var(--sub);border-radius:22%;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:22px;background:none;padding:0;min-width:0}
-#pickList{max-height:55vh;overflow-y:auto}
+#pickList{max-height:45vh;overflow-y:auto}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#2c2c34;border:1px solid var(--ac);border-radius:12px;padding:10px 14px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
 .pk{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin-bottom:8px;text-align:left;padding:4px 10px}
 .pk .ico{width:40px;height:40px;flex:none;font-size:18px}
 #top{display:grid;grid-template-columns:repeat(var(--cols),1fr);column-gap:10px}
@@ -118,6 +120,7 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
     <li data-k="「☆ 編集」をオンにすると、☆ でお気に入りを追加・解除できます。" data-h="「☆ へんしゅう」を おんにすると、☆ で おきにいりを ついか・かいじょ できます。">「☆ 編集」をオンにすると、☆ でお気に入りを追加・解除できます。</li>
     <li data-k="ジャンルのチップや検索で絞り込めます。" data-h="じゃんるの ちっぷや けんさくで しぼりこめます。">ジャンルのチップや検索で絞り込めます。</li>
     <li data-k="「あ」ボタンで、ぜんぶひらがな表示に切り替わります。" data-h="「あ」ぼたんで、ぜんぶひらがな ひょうじに きりかわります。">「あ」ボタンで、ぜんぶひらがな表示に切り替わります。</li>
+    <li data-k="アイコンを長押しすると、お気に入りに追加・解除できます。" data-h="あいこんを ながおしすると、おきにいりに ついか・かいじょ できます。">アイコンを長押しすると、お気に入りに追加・解除できます。</li>
     <li data-k="設定で列数・並び順・パスコードを変えられます。" data-h="せっていで れつすう・ならびじゅん・ぱすこーどを かえられます。">設定で列数・並び順・パスコードを変えられます。</li>
   </ul>
   <div class="row"><button data-close><span data-k="閉じる" data-h="とじる">閉じる</span></button></div>
@@ -140,6 +143,8 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
 
 <dialog id="dPick">
   <h3 data-k="お気に入りに追加" data-h="おきにいりに ついか">お気に入りに追加</h3>
+  <input id="pkQ" class="in" type="search" placeholder="🔍 キーワードで検索" aria-label="検索">
+  <select id="pkG" class="in" aria-label="ジャンル"></select>
   <div id="pickList"></div>
   <div class="row"><button data-close><span data-k="閉じる" data-h="とじる">閉じる</span></button></div>
 </dialog>
@@ -150,6 +155,8 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
   <button id="lockBtn">ひらく</button>
   <div id="lockmsg" role="status"></div>
 </div>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <div id="inst" role="region" aria-label="インストール案内">
   <p id="instTx">📲 ホーム画面に追加してアプリとして使う</p>
@@ -177,6 +184,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var sort = lsGet('lbltSort', 'new'), cols = lsGet('lbltCols', 3), hira = !!lsGet('lbltHira', false);
   var pass = lsGet('lbltPass', '');
   var genre = 'all', kw = '', editing = false, view = 'home';
+  var pkKw = '', pkG = 'all', blockUntil = 0, toastT = null;
   if (!Array.isArray(apps)) apps = [];
   if (!Array.isArray(favs)) favs = [];
   if (cols !== 4) cols = 3;
@@ -243,11 +251,28 @@ document.addEventListener('DOMContentLoaded', function () {
     else l.sort(function (x, y) { return (y.updated || '').localeCompare(x.updated || ''); });
     return l;
   }
-  function matches(a) {
-    if (genre !== 'all' && a.genres.indexOf(genre) < 0) return false;
-    if (!kw) return true;
-    var gl = GENRES.filter(function (g) { return a.genres.indexOf(g.id) >= 0; }).map(function (g) { return g.k + g.h; }).join(' ');
-    return (a.name + ' ' + a.nameH + ' ' + a.id + ' ' + a.sub + ' ' + a.subH + ' ' + gl).toLowerCase().indexOf(kw) >= 0;
+  function matchWith(a, g, k) {
+    if (g !== 'all' && a.genres.indexOf(g) < 0) return false;
+    if (!k) return true;
+    var gl = GENRES.filter(function (x) { return a.genres.indexOf(x.id) >= 0; }).map(function (x) { return x.k + x.h; }).join(' ');
+    return (a.name + ' ' + a.nameH + ' ' + a.id + ' ' + a.sub + ' ' + a.subH + ' ' + gl).toLowerCase().indexOf(k) >= 0;
+  }
+  function matches(a) { return matchWith(a, genre, kw); }
+  function toast(t) {
+    var el = $('toast'); if (!el) return;
+    el.textContent = t; el.className = 'show';
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { el.className = ''; }, 1800);
+  }
+  function longPress(a) {
+    blockUntil = Date.now() + 800;
+    var i = favs.indexOf(a.id), added = i < 0;
+    if (added) favs.push(a.id); else favs.splice(i, 1);
+    lsSet('lbltFavs', favs);
+    try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+    var nm = dname(a);
+    toast(added ? (hira ? '☆ おきにいりに ついかしました：' : '☆ お気に入りに追加しました：') + nm : (hira ? '✓ おきにいりから はずしました：' : '✓ お気に入りから外しました：') + nm);
+    render();
   }
   function makeIcon(a) {
     var box = document.createElement('div'); box.className = 'ico';
@@ -262,7 +287,7 @@ document.addEventListener('DOMContentLoaded', function () {
     box.appendChild(img);
     return box;
   }
-  function makeApp(a) {
+  function makeApp(a, lp) {
     var w = document.createElement('div'); w.className = 'cell';
     var el = document.createElement('a');
     el.className = 'app'; el.href = a.url; el.target = '_blank'; el.rel = 'noopener noreferrer';
@@ -270,6 +295,18 @@ document.addEventListener('DOMContentLoaded', function () {
     el.appendChild(makeIcon(a));
     var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = dname(a); el.appendChild(nm);
     var tip = document.createElement('span'); tip.className = 'tip'; tip.textContent = dname(a) + (dsub(a) ? ' — ' + dsub(a) : ''); el.appendChild(tip);
+    if (lp) {
+      var tm = null, sx = 0, sy = 0;
+      var cancel = function () { if (tm) { clearTimeout(tm); tm = null; } };
+      el.draggable = false;
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      el.addEventListener('pointerdown', function (e) {
+        sx = e.clientX; sy = e.clientY; cancel();
+        tm = setTimeout(function () { tm = null; longPress(a); }, 550);
+      });
+      el.addEventListener('pointermove', function (e) { if (tm && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) cancel(); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, cancel); });
+    }
     w.appendChild(el);
     var isFav = favs.indexOf(a.id) >= 0;
     var p = document.createElement('button');
@@ -285,22 +322,38 @@ document.addEventListener('DOMContentLoaded', function () {
     w.appendChild(p);
     return w;
   }
+  function renderPick() {
+    var box = $('pickList'); if (!box) return;
+    box.innerHTML = '';
+    var list = sorted(apps.filter(function (a) { return favs.indexOf(a.id) < 0 && matchWith(a, pkG, pkKw); }));
+    if (!list.length) { var m = document.createElement('div'); m.className = 'msg'; m.textContent = hira ? 'がいとうする あぷりが ありません' : '該当するアプリがありません'; box.appendChild(m); }
+    list.forEach(function (a) {
+      var b = document.createElement('button'); b.className = 'pk';
+      b.appendChild(makeIcon(a));
+      var t = document.createElement('span'); t.textContent = dname(a); b.appendChild(t);
+      b.addEventListener('click', function () {
+        if (favs.indexOf(a.id) < 0) favs.push(a.id);
+        lsSet('lbltFavs', favs); closeD($('dPick')); render();
+      });
+      box.appendChild(b);
+    });
+  }
   function openPicker() {
     try {
-      var box = $('pickList'); if (!box) return;
-      box.innerHTML = '';
-      var list = sorted(apps.filter(function (a) { return favs.indexOf(a.id) < 0; }));
-      if (!list.length) { var m = document.createElement('div'); m.className = 'msg'; m.textContent = hira ? 'ついかできる あぷりが ありません' : '追加できるアプリがありません'; box.appendChild(m); }
-      list.forEach(function (a) {
-        var b = document.createElement('button'); b.className = 'pk';
-        b.appendChild(makeIcon(a));
-        var t = document.createElement('span'); t.textContent = dname(a); b.appendChild(t);
-        b.addEventListener('click', function () {
-          if (favs.indexOf(a.id) < 0) favs.push(a.id);
-          lsSet('lbltFavs', favs); closeD($('dPick')); render();
+      pkKw = ''; pkG = 'all';
+      var q = $('pkQ'); if (q) { q.value = ''; q.placeholder = hira ? '🔍 きーわーどで けんさく' : '🔍 キーワードで検索'; }
+      var sel = $('pkG');
+      if (sel) {
+        sel.innerHTML = '';
+        [{ id: 'all', e: '', k: 'すべて', h: 'ぜんぶ' }].concat(GENRES).forEach(function (g) {
+          var o = document.createElement('option'); o.value = g.id;
+          o.textContent = (g.e ? g.e + ' ' : '') + (hira ? g.h : g.k);
+          sel.appendChild(o);
         });
-        box.appendChild(b);
-      });
+        sel.value = 'all';
+        sel.setAttribute('aria-label', hira ? 'じゃんる' : 'ジャンル');
+      }
+      renderPick();
       openD($('dPick'));
     } catch (e) {}
   }
@@ -324,7 +377,7 @@ document.addEventListener('DOMContentLoaded', function () {
     box.innerHTML = '';
     if (!list.length) { var m = document.createElement('div'); m.className = 'msg'; m.textContent = empty; box.appendChild(m); return; }
     var g = document.createElement('div'); g.className = 'grid';
-    list.forEach(function (a) { g.appendChild(makeApp(a)); });
+    list.forEach(function (a) { g.appendChild(makeApp(a, true)); });
     box.appendChild(g);
   }
   function labels() {
@@ -390,6 +443,9 @@ document.addEventListener('DOMContentLoaded', function () {
   function resetFilters() { kw = ''; genre = 'all'; var qi = $('q'); if (qi) qi.value = ''; }
   on($('bReset'), 'click', function () { resetFilters(); render(); });
   on($('bHome'), 'click', function () { resetFilters(); view = 'home'; render(); window.scrollTo(0, 0); });
+  on($('pkQ'), 'input', function () { pkKw = this.value.trim().toLowerCase(); renderPick(); });
+  on($('pkG'), 'change', function () { pkG = this.value; renderPick(); });
+  document.addEventListener('click', function (e) { if (Date.now() < blockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
   on($('gsel'), 'change', function () { genre = this.value; render(); });
   on($('q'), 'input', function () { kw = this.value.trim().toLowerCase(); render(); });
 
