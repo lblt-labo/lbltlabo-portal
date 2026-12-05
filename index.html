@@ -29,7 +29,7 @@ button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 button[aria-pressed=true]{background:var(--ac);color:#06121c;border-color:var(--ac);font-weight:700}
 main{padding:10px 12px 40px;max-width:720px;margin:0 auto}
-h2{font-size:13px;color:var(--sub);margin:14px 4px 8px;font-weight:600}
+h2{font-size:16px;color:var(--tx);margin:16px 4px 8px;font-weight:700;line-height:1.3}
 .grid{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:16px 10px}
 @media(min-width:600px){.grid{gap:20px 14px}}
 .cell{position:relative}
@@ -92,18 +92,18 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
 <main id="main">
   <div id="home">
     <div id="top">
-      <h2 id="hFav" data-k="★ お気に入り" data-h="★ おきにいり">★ お気に入り</h2>
-      <h2 id="hZu"><span data-k="★ みんなの" data-h="★ みんなの">★ みんなの</span><br><span data-k="ずこうしつ" data-h="ずこうしつ">ずこうしつ</span></h2>
+      <h2 id="hFav" data-k="お気に入り" data-h="おきにいり">お気に入り</h2>
+      <h2 id="hZu"><span data-k="みんなの" data-h="みんなの">みんなの</span><br><span data-k="ずこうしつ" data-h="ずこうしつ">ずこうしつ</span></h2>
       <div id="favs"></div>
       <div id="zbox"></div>
     </div>
-    <h2 data-k="★ アプリをえらぶ" data-h="★ アプリを えらぶ">★ アプリをえらぶ</h2>
+    <h2 data-k="アプリをえらぶ" data-h="アプリを えらぶ">アプリをえらぶ</h2>
     <input id="q" class="in" type="search" placeholder="🔍 キーワードで検索" aria-label="検索">
     <div class="frow"><select id="gsel" class="in" aria-label="ジャンル"></select><button id="bReset"><span data-k="リセット" data-h="りせっと">リセット</span></button></div>
     <div id="all"></div>
   </div>
   <div id="zuga" hidden>
-    <div id="zhead"><button id="bBack" aria-label="ホームへ戻る"><span data-k="◀ ホーム" data-h="◀ ほーむ">◀ ホーム</span></button><h2 data-k="★ みんなのずこうしつ" data-h="★ みんなの ずこうしつ">★ みんなのずこうしつ</h2></div>
+    <div id="zhead"><button id="bBack" aria-label="ホームへ戻る"><span data-k="◀ ホーム" data-h="◀ ほーむ">◀ ホーム</span></button><h2 data-k="みんなのずこうしつ" data-h="みんなの ずこうしつ">みんなのずこうしつ</h2></div>
     <div id="zlist"></div>
   </div>
 </main>
