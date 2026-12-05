@@ -120,7 +120,7 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
     <li data-k="「☆ 編集」をオンにすると、☆ でお気に入りを追加・解除できます。" data-h="「☆ へんしゅう」を おんにすると、☆ で おきにいりを ついか・かいじょ できます。">「☆ 編集」をオンにすると、☆ でお気に入りを追加・解除できます。</li>
     <li data-k="ジャンルのチップや検索で絞り込めます。" data-h="じゃんるの ちっぷや けんさくで しぼりこめます。">ジャンルのチップや検索で絞り込めます。</li>
     <li data-k="「あ」ボタンで、ぜんぶひらがな表示に切り替わります。" data-h="「あ」ぼたんで、ぜんぶひらがな ひょうじに きりかわります。">「あ」ボタンで、ぜんぶひらがな表示に切り替わります。</li>
-    <li data-k="アイコンを長押しすると、お気に入りに追加・解除できます。" data-h="あいこんを ながおしすると、おきにいりに ついか・かいじょ できます。">アイコンを長押しすると、お気に入りに追加・解除できます。</li>
+    <li data-k="一覧のアイコンを長押しでお気に入りに追加、お気に入り欄のアイコンを長押しで解除できます。" data-h="いちらんの あいこんを ながおしで おきにいりに ついか、おきにいりらんの あいこんを ながおしで かいじょ できます。">一覧のアイコンを長押しでお気に入りに追加、お気に入り欄のアイコンを長押しで解除できます。</li>
     <li data-k="設定で列数・並び順・パスコードを変えられます。" data-h="せっていで れつすう・ならびじゅん・ぱすこーどを かえられます。">設定で列数・並び順・パスコードを変えられます。</li>
   </ul>
   <div class="row"><button data-close><span data-k="閉じる" data-h="とじる">閉じる</span></button></div>
@@ -264,14 +264,21 @@ document.addEventListener('DOMContentLoaded', function () {
     clearTimeout(toastT);
     toastT = setTimeout(function () { el.className = ''; }, 1800);
   }
-  function longPress(a) {
+  function longPress(a, mode) {
     blockUntil = Date.now() + 800;
-    var i = favs.indexOf(a.id), added = i < 0;
-    if (added) favs.push(a.id); else favs.splice(i, 1);
-    lsSet('lbltFavs', favs);
+    var i = favs.indexOf(a.id), nm = dname(a);
     try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
-    var nm = dname(a);
-    toast(added ? (hira ? '☆ おきにいりに ついかしました：' : '☆ お気に入りに追加しました：') + nm : (hira ? '✓ おきにいりから はずしました：' : '✓ お気に入りから外しました：') + nm);
+    if (mode === 'remove') {
+      if (i >= 0) favs.splice(i, 1);
+      lsSet('lbltFavs', favs);
+      toast((hira ? '✓ おきにいりから はずしました：' : '✓ お気に入りから外しました：') + nm);
+      render();
+      return;
+    }
+    if (i >= 0) { toast((hira ? '✓ とうろくずみです：' : '✓ 登録済みです：') + nm); return; }
+    favs.push(a.id);
+    lsSet('lbltFavs', favs);
+    toast((hira ? '☆ おきにいりに ついかしました：' : '☆ お気に入りに追加しました：') + nm);
     render();
   }
   function makeIcon(a) {
@@ -302,7 +309,7 @@ document.addEventListener('DOMContentLoaded', function () {
       el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       el.addEventListener('pointerdown', function (e) {
         sx = e.clientX; sy = e.clientY; cancel();
-        tm = setTimeout(function () { tm = null; longPress(a); }, 550);
+        tm = setTimeout(function () { tm = null; longPress(a, lp); }, 550);
       });
       el.addEventListener('pointermove', function (e) { if (tm && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) cancel(); });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, cancel); });
@@ -377,7 +384,7 @@ document.addEventListener('DOMContentLoaded', function () {
     box.innerHTML = '';
     if (!list.length) { var m = document.createElement('div'); m.className = 'msg'; m.textContent = empty; box.appendChild(m); return; }
     var g = document.createElement('div'); g.className = 'grid';
-    list.forEach(function (a) { g.appendChild(makeApp(a, true)); });
+    list.forEach(function (a) { g.appendChild(makeApp(a, 'add')); });
     box.appendChild(g);
   }
   function labels() {
@@ -398,7 +405,7 @@ document.addEventListener('DOMContentLoaded', function () {
         favBox.innerHTML = '';
         var fl = sorted(apps.filter(function (a) { return favs.indexOf(a.id) >= 0; }));
         var g = document.createElement('div'); g.className = 'grid fgrid';
-        fl.forEach(function (a) { g.appendChild(makeApp(a)); });
+        fl.forEach(function (a) { g.appendChild(makeApp(a, 'remove')); });
         if (!fl.length) {
           for (var k = 1; k < cols; k++) { var ph = document.createElement('button'); ph.className = 'ph'; ph.textContent = '☆'; ph.setAttribute('aria-label', hira ? 'おきにいりを ついか' : 'お気に入りを追加'); ph.addEventListener('click', openPicker); g.appendChild(ph); }
         }
