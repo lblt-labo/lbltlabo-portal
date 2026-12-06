@@ -68,7 +68,7 @@ h2{font-size:13px;color:var(--tx);margin:14px 4px 8px;font-weight:700;line-heigh
 .zg{display:grid;grid-template-columns:1fr}
 .edit .cell.zi{animation:none}
 .in{display:block;width:100%;height:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:0 12px;font-size:16px;margin-bottom:8px}
-.frow{display:flex;gap:8px;width:100%;margin-bottom:12px}
+.frow{display:flex;gap:8px;width:100%;margin-bottom:26px}
 .frow .in{flex:1;min-width:0;margin:0}
 .frow button{flex-shrink:0}
 #bReset.idle{border-style:dashed;color:var(--sub)}
@@ -88,10 +88,9 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
 #zhead,#whead{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
 #zhead h2,#whead h2{margin:0}
 button:disabled{opacity:.4;cursor:default}
-#hFav{display:flex;justify-content:space-between;align-items:flex-start}
+.toprow{display:flex;justify-content:flex-end;margin-top:-4px}
 #bDown,#bUp{min-width:44px;min-height:44px;padding:0;font-size:18px}
-#bDown{margin:-10px 0 -4px}
-.wipsec{margin-top:44px}
+.wipsec{margin-top:32px}
 .wiprow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 #wipTile{width:calc((100% - (var(--cols) - 1) * 10px) / var(--cols));max-width:140px}
 .notice{border:1px solid var(--ac2);border-left-width:5px;border-radius:12px;background:var(--card);padding:10px 12px;margin:0 0 14px;font-size:13px;line-height:1.7}
@@ -111,8 +110,9 @@ button:disabled{opacity:.4;cursor:default}
 </header>
 <main id="main">
   <div id="home">
+    <div class="toprow"><button id="bDown" aria-label="一番下へ移動">↓</button></div>
     <div id="top">
-      <h2 id="hFav"><span data-k="お気に入り" data-h="おきにいり">お気に入り</span><button id="bDown" aria-label="一番下へ移動">↓</button></h2>
+      <h2 id="hFav" data-k="お気に入り" data-h="おきにいり">お気に入り</h2>
       <h2 id="hZu"><span data-k="みんなの" data-h="みんなの">みんなの</span><br><span data-k="ずこうしつ" data-h="ずこうしつ">ずこうしつ</span></h2>
       <div id="favs"></div>
       <div id="zbox"></div>
@@ -424,7 +424,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return w;
   }
   function makeZuga() { return makeTile(['./icon-zukoushitsu.png', './icon-zukakousaku.png'], '🎨', '#f3ead8', 'みんなのずこうしつを開く', function () { view = 'zuga'; render(); window.scrollTo(0, 0); }); }
-  function makeWipTile() { return makeTile(['./icon-wip.png'], '🌱', '#2f3a2f', '制作中のアプリをのぞき見する部屋を開く', function () { view = 'wip'; render(); window.scrollTo(0, 0); }); }
+  function makeWipTile() { return makeTile(['./icon-wip.png', './icon-nozokimi.png'], '🌱', '#2f3a2f', '制作中のアプリをのぞき見する部屋を開く', function () { view = 'wip'; render(); window.scrollTo(0, 0); }); }
   function behav() { try { return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth'; } catch (e) { return 'auto'; } }
   function fill(box, list, empty, lpm) {
     box.innerHTML = '';
