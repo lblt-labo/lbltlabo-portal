@@ -85,8 +85,17 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
 #lock.show{display:flex}
 #lock .in{max-width:220px;text-align:center;letter-spacing:.4em;margin:0}
 #lockmsg{min-height:20px;font-size:13px;color:var(--ac2)}
-#zhead{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
-#zhead h2{margin:0}
+#zhead,#whead{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
+#zhead h2,#whead h2{margin:0}
+button:disabled{opacity:.4;cursor:default}
+#hFav{display:flex;justify-content:space-between;align-items:flex-start}
+#bDown,#bUp{min-width:44px;min-height:44px;padding:0;font-size:18px}
+#bDown{margin:-10px 0 -4px}
+.wipsec{margin-top:44px}
+.wiprow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+#wipTile{width:calc((100% - (var(--cols) - 1) * 10px) / var(--cols));max-width:140px}
+.notice{border:1px solid var(--ac2);border-left-width:5px;border-radius:12px;background:var(--card);padding:10px 12px;margin:0 0 14px;font-size:13px;line-height:1.7}
+.notice p{margin:0}
 #inst{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;background:#2c2c34;border:1px solid var(--ac);border-radius:16px;padding:12px;display:flex;align-items:center;gap:8px;transform:translateY(160%);opacity:0;transition:transform .5s ease,opacity .5s ease;max-width:600px;margin:0 auto}
 #inst.show{transform:none;opacity:1}
 #inst p{flex:1;margin:0;font-size:13px}
@@ -103,7 +112,7 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
 <main id="main">
   <div id="home">
     <div id="top">
-      <h2 id="hFav" data-k="お気に入り" data-h="おきにいり">お気に入り</h2>
+      <h2 id="hFav"><span data-k="お気に入り" data-h="おきにいり">お気に入り</span><button id="bDown" aria-label="一番下へ移動">↓</button></h2>
       <h2 id="hZu"><span data-k="みんなの" data-h="みんなの">みんなの</span><br><span data-k="ずこうしつ" data-h="ずこうしつ">ずこうしつ</span></h2>
       <div id="favs"></div>
       <div id="zbox"></div>
@@ -112,10 +121,22 @@ dialog p,dialog li{font-size:13px;line-height:1.7;color:var(--sub)}
     <input id="q" class="in" type="search" placeholder="🔍 キーワードで検索" aria-label="検索">
     <div class="frow"><select id="gsel" class="in" aria-label="ジャンル"></select><button id="bReset"><span data-k="リセット" data-h="りせっと">リセット</span></button></div>
     <div id="all"></div>
+    <section id="wipSec" class="wipsec">
+      <h2 data-k="制作中のアプリをのぞき見する" data-h="せいさくちゅうのあぷりをのぞきみする">制作中のアプリをのぞき見する</h2>
+      <div class="wiprow"><div id="wipTile"></div><button id="bUp" aria-label="一番上へ移動">↑</button></div>
+    </section>
   </div>
   <div id="zuga" hidden>
     <div id="zhead"><button id="bBack" aria-label="ホームへ戻る"><span data-k="◀ ホーム" data-h="◀ ほーむ">◀ ホーム</span></button><h2 data-k="みんなのずこうしつ" data-h="みんなの ずこうしつ">みんなのずこうしつ</h2></div>
     <div id="zlist"></div>
+  </div>
+  <div id="wipv" hidden>
+    <div id="whead"><button id="bBackW" aria-label="ホームへ戻る"><span data-k="◀ ホーム" data-h="◀ ほーむ">◀ ホーム</span></button><h2 data-k="制作中のアプリをのぞき見する" data-h="せいさくちゅうのあぷりをのぞきみする">制作中のアプリをのぞき見する</h2></div>
+    <div class="notice" role="note">
+      <p data-k="🚧 まだ制作中なので動作確認はしていません" data-h="🚧 まだ せいさくちゅうなので どうさかくにんは していません">🚧 まだ制作中なので動作確認はしていません</p>
+      <p data-k="正式リリースはnoteでおしらせします" data-h="せいしきりりーすは noteで おしらせします">正式リリースはnoteでおしらせします</p>
+    </div>
+    <div id="wlist"></div>
   </div>
 </main>
 
@@ -178,7 +199,8 @@ document.addEventListener('DOMContentLoaded', function () {
     { id: 'outing-walk', e: '🚶', k: 'おでかけ・さんぽ', h: 'おでかけ・さんぽ' },
     { id: 'play-event', e: '🎉', k: 'あそび・イベント', h: 'あそび・いべんと' },
     { id: 'see-feel', e: '👀', k: '見る・感じる', h: 'みる・かんじる' },
-    { id: 'make-note', e: '✏️', k: '作る・書き留める', h: 'つくる・かきとめる' }
+    { id: 'make-note', e: '✏️', k: '作る・書き留める', h: 'つくる・かきとめる' },
+    { id: 'wip', e: '🌱', k: '制作中のアプリ', h: 'せいさくちゅうのあぷり' }
   ];
   var mem = {};
   function lsGet(k, d) { try { var v = localStorage.getItem(k); if (v !== null) return JSON.parse(v); } catch (e) {} return (k in mem) ? mem[k] : d; }
@@ -218,11 +240,13 @@ document.addEventListener('DOMContentLoaded', function () {
           var hp = (r.homepage || '').trim();
           var url = /^https?:\/\//.test(hp) ? hp : 'https://' + OWNER + '.github.io/' + r.name + '/';
           var o = old[r.name] || {};
+          var wip = topics.indexOf('wip') >= 0 || topics.indexOf('work-in-progress') >= 0;
           out.push({
             id: r.name, name: o.name || r.name, sub: o.sub || r.description || '', nameH: o.nameH || '', subH: o.subH || '',
             url: url, updated: r.pushed_at || r.updated_at || '',
             zuga: topics.indexOf(ZUGA) >= 0,
-            genres: GENRES.filter(function (g) { return topics.indexOf(g.id) >= 0; }).map(function (g) { return g.id; })
+            wip: wip,
+            genres: GENRES.filter(function (g) { return g.id === 'wip' ? wip : topics.indexOf(g.id) >= 0; }).map(function (g) { return g.id; })
           });
         });
         if (out.length || !apps.length) { apps = out; lsSet('lbltApps', apps); }
@@ -274,6 +298,10 @@ document.addEventListener('DOMContentLoaded', function () {
     blockUntil = Date.now() + 800;
     var i = favs.indexOf(a.id), nm = dname(a);
     try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+    if (mode === 'block' || (mode === 'add' && a.wip)) {
+      toast(hira ? '🌱 せいさくちゅうの あぷりは おきにいりに いれられません' : '🌱 制作中のアプリはお気に入りに入れられません');
+      return;
+    }
     if (mode === 'remove') {
       if (i >= 0) favs.splice(i, 1);
       lsSet('lbltFavs', favs);
@@ -321,6 +349,7 @@ document.addEventListener('DOMContentLoaded', function () {
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, cancel); });
     }
     w.appendChild(el);
+    if (a.wip) return w;
     var isFav = favs.indexOf(a.id) >= 0;
     var p = document.createElement('button');
     p.className = 'pin' + (isFav ? ' on' : '');
@@ -338,7 +367,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function renderPick() {
     var box = $('pickList'); if (!box) return;
     box.innerHTML = '';
-    var list = sorted(apps.filter(function (a) { return favs.indexOf(a.id) < 0 && matchWith(a, pkG, pkKw); }));
+    var list = sorted(apps.filter(function (a) { return favs.indexOf(a.id) < 0 && !a.wip && matchWith(a, pkG, pkKw); }));
     if (!list.length) { var m = document.createElement('div'); m.className = 'msg'; m.textContent = hira ? 'がいとうする あぷりが ありません' : '該当するアプリがありません'; box.appendChild(m); }
     list.forEach(function (a) {
       var b = document.createElement('button'); b.className = 'pk';
@@ -366,7 +395,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var sel = $('pkG');
       if (sel) {
         sel.innerHTML = '';
-        [{ id: 'all', e: '', k: 'すべて', h: 'ぜんぶ' }].concat(GENRES).forEach(function (g) {
+        [{ id: 'all', e: '', k: 'すべて', h: 'ぜんぶ' }].concat(GENRES.filter(function (g) { return g.id !== 'wip'; })).forEach(function (g) {
           var o = document.createElement('option'); o.value = g.id;
           o.textContent = (g.e ? g.e + ' ' : '') + (hira ? g.h : g.k);
           sel.appendChild(o);
@@ -378,27 +407,30 @@ document.addEventListener('DOMContentLoaded', function () {
       openD($('dPick'));
     } catch (e) {}
   }
-  function makeZuga() {
+  function makeTile(srcs, emoji, bg, aria, fn) {
     var w = document.createElement('div'); w.className = 'cell zi';
     var b = document.createElement('button');
     b.className = 'app'; b.style.cssText = 'background:none;border:0;padding:0;width:100%';
-    b.setAttribute('aria-label', 'みんなのずこうしつを開く');
+    b.setAttribute('aria-label', aria);
     var box = document.createElement('div'); box.className = 'ico';
-    var fb = function () { box.innerHTML = ''; box.style.background = '#f3ead8'; box.style.fontSize = '30px'; box.textContent = '🎨'; };
+    var fb = function () { box.innerHTML = ''; box.style.background = bg; box.style.fontSize = '30px'; box.textContent = emoji; };
     var img = new Image(), n = 0; img.alt = '';
-    img.onerror = function () { n++; if (n === 1) img.src = './icon-zukakousaku.png'; else fb(); };
+    img.onerror = function () { n++; if (n < srcs.length) img.src = srcs[n]; else fb(); };
     img.onload = function () { if (!img.naturalWidth) fb(); };
-    img.src = './icon-zukoushitsu.png';
+    img.src = srcs[0];
     box.appendChild(img); b.appendChild(box);
-    b.addEventListener('click', function () { view = 'zuga'; render(); window.scrollTo(0, 0); });
+    b.addEventListener('click', fn);
     w.appendChild(b);
     return w;
   }
-  function fill(box, list, empty) {
+  function makeZuga() { return makeTile(['./icon-zukoushitsu.png', './icon-zukakousaku.png'], '🎨', '#f3ead8', 'みんなのずこうしつを開く', function () { view = 'zuga'; render(); window.scrollTo(0, 0); }); }
+  function makeWipTile() { return makeTile(['./icon-wip.png'], '🌱', '#2f3a2f', '制作中のアプリをのぞき見する部屋を開く', function () { view = 'wip'; render(); window.scrollTo(0, 0); }); }
+  function behav() { try { return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth'; } catch (e) { return 'auto'; } }
+  function fill(box, list, empty, lpm) {
     box.innerHTML = '';
     if (!list.length) { var m = document.createElement('div'); m.className = 'msg'; m.textContent = empty; box.appendChild(m); return; }
     var g = document.createElement('div'); g.className = 'grid';
-    list.forEach(function (a) { g.appendChild(makeApp(a, 'add')); });
+    list.forEach(function (a) { g.appendChild(makeApp(a, lpm || 'add')); });
     box.appendChild(g);
   }
   function labels() {
@@ -410,14 +442,15 @@ document.addEventListener('DOMContentLoaded', function () {
   function render() {
     try {
       document.body.style.setProperty('--cols', cols);
-      var main = $('main'); if (main) main.className = editing ? 'edit' : '';
-      var hm = $('home'), zg = $('zuga');
+      var main = $('main'); if (main) main.className = (editing && view !== 'wip') ? 'edit' : '';
+      var hm = $('home'), zg = $('zuga'), wv = $('wipv');
       if (hm) hm.hidden = view !== 'home';
       if (zg) zg.hidden = view !== 'zuga';
+      if (wv) wv.hidden = view !== 'wip';
       var favBox = $('favs'), zbox = $('zbox');
       if (favBox) {
         favBox.innerHTML = '';
-        var fl = sorted(apps.filter(function (a) { return favs.indexOf(a.id) >= 0; }));
+        var fl = sorted(apps.filter(function (a) { return favs.indexOf(a.id) >= 0 && !a.wip; }));
         var rail = document.createElement('div'); rail.className = 'frail';
         if (!fl.length) { for (var k = 1; k < cols; k++) rail.appendChild(makePh('☆')); }
         else { fl.forEach(function (a) { rail.appendChild(makeApp(a, 'remove')); }); rail.appendChild(makePh('＋')); }
@@ -425,8 +458,8 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       if (zbox) { zbox.innerHTML = ''; var zg1 = document.createElement('div'); zg1.className = 'zg'; zg1.appendChild(makeZuga()); zbox.appendChild(zg1); }
       var empty = apps.length ? (hira ? 'がいとうする あぷりが ありません' : '該当するアプリがありません') : (hira ? 'いちらんを よみこみちゅう、または しゅとくできませんでした' : '一覧を読み込み中、または取得できませんでした');
-      var all = $('all'); if (all) fill(all, sorted(apps.filter(function (a) { return !a.zuga && matches(a); })), empty);
-      var zl = $('zlist'); if (zl) fill(zl, sorted(apps.filter(function (a) { return a.zuga; })), hira ? 'まだ あぷりが ありません' : 'まだアプリがありません');
+      var all = $('all'); if (all) fill(all, sorted(apps.filter(function (a) { return !a.zuga && matches(a) && (genre === 'wip' || !a.wip); })), empty);
+      var zl = $('zlist'); if (zl) fill(zl, sorted(apps.filter(function (a) { return a.zuga && !a.wip; })), hira ? 'まだ あぷりが ありません' : 'まだアプリがありません');
       var sel = $('gsel');
       if (sel) {
         sel.innerHTML = '';
@@ -442,6 +475,9 @@ document.addEventListener('DOMContentLoaded', function () {
       var s = function (id, v) { var el = $(id); if (el) el.setAttribute('aria-pressed', v); };
       s('sNew', sort === 'new'); s('sName', sort === 'name'); s('c3', cols === 3); s('c4', cols === 4);
       s('bHira', hira); s('bEdit', editing);
+      var be = $('bEdit'); if (be) be.disabled = view === 'wip';
+      var wl = $('wlist'); if (wl) fill(wl, sorted(apps.filter(function (a) { return a.wip; })), hira ? 'まだ あぷりが ありません' : 'まだアプリがありません', 'block');
+      var wt = $('wipTile'); if (wt) { wt.innerHTML = ''; wt.appendChild(makeWipTile()); }
       labels();
     } catch (e) {}
   }
@@ -453,6 +489,9 @@ document.addEventListener('DOMContentLoaded', function () {
   on($('bSet'), 'click', function () { updPc(); openD($('dSet')); });
   on($('bEdit'), 'click', function () { editing = !editing; render(); });
   on($('bHira'), 'click', function () { hira = !hira; lsSet('lbltHira', hira); render(); });
+  on($('bBackW'), 'click', function () { view = 'home'; render(); window.scrollTo(0, 0); });
+  on($('bDown'), 'click', function () { var t = $('wipSec'); try { if (t && t.scrollIntoView) t.scrollIntoView({ behavior: behav(), block: 'center' }); else window.scrollTo(0, document.body.scrollHeight); } catch (e) { window.scrollTo(0, document.body.scrollHeight); } });
+  on($('bUp'), 'click', function () { try { window.scrollTo({ top: 0, behavior: behav() }); } catch (e) { window.scrollTo(0, 0); } });
   on($('bBack'), 'click', function () { view = 'home'; render(); window.scrollTo(0, 0); });
   on($('sNew'), 'click', function () { sort = 'new'; lsSet('lbltSort', sort); render(); });
   on($('sName'), 'click', function () { sort = 'name'; lsSet('lbltSort', sort); render(); });
