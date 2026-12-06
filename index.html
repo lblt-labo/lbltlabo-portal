@@ -53,8 +53,14 @@ h2{font-size:13px;color:var(--tx);margin:14px 4px 8px;font-weight:700;line-heigh
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .pk{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin-bottom:8px;text-align:left;padding:4px 10px}
 .pk .ico{width:40px;height:40px;flex:none;font-size:18px}
-#top{display:grid;grid-template-columns:repeat(var(--cols),1fr);column-gap:10px}
-@media(min-width:600px){#top{column-gap:14px}}
+#top{--gx:10px;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:var(--gx);margin-bottom:32px}
+@media(min-width:600px){#top{--gx:14px}}
+#favs{min-width:0}
+.frail{display:flex;gap:var(--gx);overflow-x:auto;overflow-y:hidden;margin-top:-12px;padding:12px 6px 4px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.frail::-webkit-scrollbar{display:none}
+.frail>*{flex:0 0 calc((100% - (var(--cols) - 2) * var(--gx)) / (var(--cols) - 1))}
+.pcell{display:flex;align-items:flex-start;justify-content:center}
+.pcell .ph{margin:0}
 #top h2{align-self:start;line-height:1.3;min-height:2.6em}
 #hFav,#favs{grid-column:1 / -2}
 #hZu,#zbox{grid-column:-2 / -1}
@@ -345,6 +351,14 @@ document.addEventListener('DOMContentLoaded', function () {
       box.appendChild(b);
     });
   }
+  function makePh(sym) {
+    var w = document.createElement('div'); w.className = 'pcell';
+    var ph = document.createElement('button'); ph.className = 'ph'; ph.textContent = sym;
+    ph.setAttribute('aria-label', hira ? 'おきにいりを ついか' : 'お気に入りを追加');
+    ph.addEventListener('click', openPicker);
+    w.appendChild(ph);
+    return w;
+  }
   function openPicker() {
     try {
       pkKw = ''; pkG = 'all';
@@ -404,12 +418,10 @@ document.addEventListener('DOMContentLoaded', function () {
       if (favBox) {
         favBox.innerHTML = '';
         var fl = sorted(apps.filter(function (a) { return favs.indexOf(a.id) >= 0; }));
-        var g = document.createElement('div'); g.className = 'grid fgrid';
-        fl.forEach(function (a) { g.appendChild(makeApp(a, 'remove')); });
-        if (!fl.length) {
-          for (var k = 1; k < cols; k++) { var ph = document.createElement('button'); ph.className = 'ph'; ph.textContent = '☆'; ph.setAttribute('aria-label', hira ? 'おきにいりを ついか' : 'お気に入りを追加'); ph.addEventListener('click', openPicker); g.appendChild(ph); }
-        }
-        favBox.appendChild(g);
+        var rail = document.createElement('div'); rail.className = 'frail';
+        if (!fl.length) { for (var k = 1; k < cols; k++) rail.appendChild(makePh('☆')); }
+        else { fl.forEach(function (a) { rail.appendChild(makeApp(a, 'remove')); }); rail.appendChild(makePh('＋')); }
+        favBox.appendChild(rail);
       }
       if (zbox) { zbox.innerHTML = ''; var zg1 = document.createElement('div'); zg1.className = 'zg'; zg1.appendChild(makeZuga()); zbox.appendChild(zg1); }
       var empty = apps.length ? (hira ? 'がいとうする あぷりが ありません' : '該当するアプリがありません') : (hira ? 'いちらんを よみこみちゅう、または しゅとくできませんでした' : '一覧を読み込み中、または取得できませんでした');
