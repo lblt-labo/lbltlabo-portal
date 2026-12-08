@@ -147,7 +147,7 @@ button:disabled{opacity:.4;cursor:default}
     <li data-k="「☆ 編集」をオンにすると、☆ でお気に入りを追加・解除できます。" data-h="「☆ へんしゅう」を おんにすると、☆ で おきにいりを ついか・かいじょ できます。">「☆ 編集」をオンにすると、☆ でお気に入りを追加・解除できます。</li>
     <li data-k="ジャンルのチップや検索で絞り込めます。" data-h="じゃんるの ちっぷや けんさくで しぼりこめます。">ジャンルのチップや検索で絞り込めます。</li>
     <li data-k="「あ」ボタンで、ぜんぶひらがな表示に切り替わります。" data-h="「あ」ぼたんで、ぜんぶひらがな ひょうじに きりかわります。">「あ」ボタンで、ぜんぶひらがな表示に切り替わります。</li>
-    <li data-k="一覧のアイコンを長押しでお気に入りに追加、お気に入り欄のアイコンを長押しで解除できます。" data-h="いちらんの あいこんを ながおしで おきにいりに ついか、おきにいりらんの あいこんを ながおしで かいじょ できます。">一覧のアイコンを長押しでお気に入りに追加、お気に入り欄のアイコンを長押しで解除できます。</li>
+    <li data-k="一覧のアイコンをしっかり長押しでお気に入りに追加、お気に入り欄のアイコンを長押しで削除（確認あり）できます。" data-h="いちらんの あいこんを しっかり ながおしで おきにいりに ついか、おきにいりらんの あいこんを ながおしで さくじょ（かくにんあり）できます。">一覧のアイコンをしっかり長押しでお気に入りに追加、お気に入り欄のアイコンを長押しで削除（確認あり）できます。</li>
     <li data-k="設定で列数・並び順・パスコードを変えられます。" data-h="せっていで れつすう・ならびじゅん・ぱすこーどを かえられます。">設定で列数・並び順・パスコードを変えられます。</li>
   </ul>
   <div class="row"><button data-close><span data-k="閉じる" data-h="とじる">閉じる</span></button></div>
@@ -183,6 +183,12 @@ button:disabled{opacity:.4;cursor:default}
   <div id="lockmsg" role="status"></div>
 </div>
 
+<dialog id="dConf">
+  <h3 data-k="お気に入りから削除しますか？" data-h="おきにいりから さくじょしますか？">お気に入りから削除しますか？</h3>
+  <p id="confName"></p>
+  <div class="row"><button id="confYes"><span data-k="はい" data-h="はい">はい</span></button><button id="confNo"><span data-k="いいえ" data-h="いいえ">いいえ</span></button></div>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <div id="inst" role="region" aria-label="インストール案内">
@@ -201,6 +207,13 @@ document.addEventListener('DOMContentLoaded', function () {
     { id: 'see-feel', e: '👀', k: '見る・感じる', h: 'みる・かんじる' },
     { id: 'make-note', e: '✏️', k: '作る・書き留める', h: 'つくる・かきとめる' },
     { id: 'wip', e: '🌱', k: '制作中のアプリ', h: 'せいさくちゅうのあぷり' }
+  ];
+  // みんなのずこうしつ：カテゴリーと並び順の固定（repo.name を表示したい順に記入。未記載は各カテゴリー末尾に追加）
+  var ZUKO_FIXED_ORDER = { 'zuko-step1': [], 'zuko-step2': [], 'zuko-step3': [] };
+  var ZUKO_CATS = [
+    { key: 'zuko-step1', n: 1, label: 'ふわり' },
+    { key: 'zuko-step2', n: 2, label: 'わくわく' },
+    { key: 'zuko-step3', n: 3, label: 'じっくり' }
   ];
   var mem = {};
   function lsGet(k, d) { try { var v = localStorage.getItem(k); if (v !== null) return JSON.parse(v); } catch (e) {} return (k in mem) ? mem[k] : d; }
@@ -246,6 +259,7 @@ document.addEventListener('DOMContentLoaded', function () {
             url: url, updated: r.pushed_at || r.updated_at || '',
             zuga: topics.indexOf(ZUGA) >= 0,
             wip: wip,
+            zstep: topics.indexOf('zuko-step1') >= 0 ? 1 : (topics.indexOf('zuko-step2') >= 0 ? 2 : (topics.indexOf('zuko-step3') >= 0 ? 3 : 0)),
             genres: GENRES.filter(function (g) { return g.id === 'wip' ? wip : topics.indexOf(g.id) >= 0; }).map(function (g) { return g.id; })
           });
         });
@@ -294,6 +308,12 @@ document.addEventListener('DOMContentLoaded', function () {
     clearTimeout(toastT);
     toastT = setTimeout(function () { el.className = ''; }, 1800);
   }
+  var confApp = null;
+  function confirmRemove(a) {
+    confApp = a;
+    var n = $('confName'); if (n) n.textContent = dname(a);
+    openD($('dConf'));
+  }
   function longPress(a, mode) {
     blockUntil = Date.now() + 800;
     var i = favs.indexOf(a.id), nm = dname(a);
@@ -302,13 +322,7 @@ document.addEventListener('DOMContentLoaded', function () {
       toast(hira ? '🌱 せいさくちゅうの あぷりは おきにいりに いれられません' : '🌱 制作中のアプリはお気に入りに入れられません');
       return;
     }
-    if (mode === 'remove') {
-      if (i >= 0) favs.splice(i, 1);
-      lsSet('lbltFavs', favs);
-      toast((hira ? '✓ おきにいりから はずしました：' : '✓ お気に入りから外しました：') + nm);
-      render();
-      return;
-    }
+    if (mode === 'remove') { confirmRemove(a); return; }
     if (i >= 0) { toast((hira ? '✓ とうろくずみです：' : '✓ 登録済みです：') + nm); return; }
     favs.push(a.id);
     lsSet('lbltFavs', favs);
@@ -343,7 +357,7 @@ document.addEventListener('DOMContentLoaded', function () {
       el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       el.addEventListener('pointerdown', function (e) {
         sx = e.clientX; sy = e.clientY; cancel();
-        tm = setTimeout(function () { tm = null; longPress(a, lp); }, 550);
+        tm = setTimeout(function () { tm = null; longPress(a, lp); }, lp === 'remove' ? 800 : 900);
       });
       el.addEventListener('pointermove', function (e) { if (tm && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) cancel(); });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, cancel); });
@@ -358,7 +372,8 @@ document.addEventListener('DOMContentLoaded', function () {
     p.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
       var i = favs.indexOf(a.id);
-      if (i >= 0) favs.splice(i, 1); else favs.push(a.id);
+      if (i >= 0) { confirmRemove(a); return; }
+      favs.push(a.id);
       lsSet('lbltFavs', favs); render();
     });
     w.appendChild(p);
@@ -406,6 +421,29 @@ document.addEventListener('DOMContentLoaded', function () {
       renderPick();
       openD($('dPick'));
     } catch (e) {}
+  }
+  function zukoList(c) {
+    var base = apps.filter(function (a) { return a.zuga && !a.wip && a.zstep === c.n; });
+    var out = [];
+    (ZUKO_FIXED_ORDER[c.key] || []).forEach(function (name) {
+      base.forEach(function (a) { if (a.id === name && out.indexOf(a) < 0) out.push(a); });
+    });
+    base.forEach(function (a) { if (out.indexOf(a) < 0) out.push(a); });
+    return out;
+  }
+  function renderZuga() {
+    var box = $('zlist'); if (!box) return;
+    box.innerHTML = '';
+    var any = false;
+    var section = function (label, list) {
+      any = true;
+      var h = document.createElement('h2'); h.textContent = label; box.appendChild(h);
+      var d = document.createElement('div'); fill(d, list, ''); box.appendChild(d);
+    };
+    ZUKO_CATS.forEach(function (c) { var l = zukoList(c); if (l.length) section(c.label, l); });
+    var rest = apps.filter(function (a) { return a.zuga && !a.wip && !a.zstep; });
+    if (rest.length) section('そのほか', rest);
+    if (!any) { var m = document.createElement('div'); m.className = 'msg'; m.textContent = hira ? 'まだ あぷりが ありません' : 'まだアプリがありません'; box.appendChild(m); }
   }
   function makeTile(srcs, emoji, bg, aria, fn) {
     var w = document.createElement('div'); w.className = 'cell zi';
@@ -459,7 +497,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (zbox) { zbox.innerHTML = ''; var zg1 = document.createElement('div'); zg1.className = 'zg'; zg1.appendChild(makeZuga()); zbox.appendChild(zg1); }
       var empty = apps.length ? (hira ? 'がいとうする あぷりが ありません' : '該当するアプリがありません') : (hira ? 'いちらんを よみこみちゅう、または しゅとくできませんでした' : '一覧を読み込み中、または取得できませんでした');
       var all = $('all'); if (all) fill(all, sorted(apps.filter(function (a) { return !a.zuga && matches(a) && (genre === 'wip' || !a.wip); })), empty);
-      var zl = $('zlist'); if (zl) fill(zl, sorted(apps.filter(function (a) { return a.zuga && !a.wip; })), hira ? 'まだ あぷりが ありません' : 'まだアプリがありません');
+      renderZuga();
       var sel = $('gsel');
       if (sel) {
         sel.innerHTML = '';
@@ -501,6 +539,16 @@ document.addEventListener('DOMContentLoaded', function () {
   function resetFilters() { kw = ''; genre = 'all'; var qi = $('q'); if (qi) qi.value = ''; }
   on($('bReset'), 'click', function () { resetFilters(); render(); });
   on($('bHome'), 'click', function () { resetFilters(); view = 'home'; render(); window.scrollTo(0, 0); });
+  on($('confYes'), 'click', function () {
+    if (confApp) {
+      var i = favs.indexOf(confApp.id); if (i >= 0) favs.splice(i, 1);
+      lsSet('lbltFavs', favs);
+      toast((hira ? '✓ おきにいりから さくじょしました：' : '✓ お気に入りから削除しました：') + dname(confApp));
+    }
+    confApp = null; closeD($('dConf')); render();
+  });
+  on($('confNo'), 'click', function () { confApp = null; closeD($('dConf')); });
+  on($('dConf'), 'click', function (e) { if (e.target === this) { confApp = null; closeD(this); } });
   on($('pkQ'), 'input', function () { pkKw = this.value.trim().toLowerCase(); renderPick(); });
   on($('pkG'), 'change', function () { pkG = this.value; renderPick(); });
   document.addEventListener('click', function (e) { if (Date.now() < blockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
